@@ -446,7 +446,10 @@ function handle_background_timer_complete()
         if(message.action === 'timer_complete')
         {
             play_alarm(); 
-
+            if(true)
+            {
+                const dump = 1; 
+            }
         }
     }); 
 }

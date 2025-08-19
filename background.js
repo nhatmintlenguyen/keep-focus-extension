@@ -262,6 +262,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             {
                 const timerState = getBackgroundTimerState();
                 sendResponse({success: true, timerState});
+                // comment for fun
             }
 
         } catch (error) {
