@@ -1,0 +1,30 @@
+{
+    "manifest_version": 3,
+    "name": "Pomodoro & Blocking Sites",
+    "version": "1.0",
+    "description": "A Pomodoro timer with site blocking features to enhance productivity.",
+    "permissions": [
+        "storage", 
+        "declarativeNetRequest", 
+        "alarms",
+        "tabs"
+    ], 
+    "host_permissions": [
+        "<all_urls>"
+    ],
+    "background": {
+        "service_worker": "background.js"
+    },
+    "action": {
+        "default_icon": {
+            "16": "icon16.png"
+        },
+        "default_popup": "popup.html"
+    }, 
+    "web_accessible_resources": [
+        {
+            "resources": ["sounds/*.mp3"],
+            "matches": ["<all_urls>"]
+        }
+    ]
+}
