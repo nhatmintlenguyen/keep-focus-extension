@@ -3,28 +3,45 @@
     "name": "Pomodoro & Blocking Sites",
     "version": "1.0",
     "description": "A Pomodoro timer with site blocking features to enhance productivity.",
+    "browser_specific_settings": {
+        "gecko": {
+            "id": "pomodoro-blocking-sites@example.com",
+            "data_collection_permissions": {
+                "required": [
+                    "none"
+                ]
+            }
+        }
+    },
     "permissions": [
-        "storage", 
-        "declarativeNetRequest", 
+        "storage",
+        "declarativeNetRequest",
         "alarms",
         "tabs"
-    ], 
+    ],
     "host_permissions": [
         "<all_urls>"
     ],
     "background": {
-        "service_worker": "background.js"
+        "scripts": [
+            "background.js"
+        ]
     },
     "action": {
         "default_icon": {
             "16": "icon16.png"
         },
         "default_popup": "popup.html"
-    }, 
+    },
     "web_accessible_resources": [
         {
-            "resources": ["sounds/*.mp3"],
-            "matches": ["<all_urls>"]
+            "resources": [
+                "blocked.html",
+                "sounds/*.mp3"
+            ],
+            "matches": [
+                "<all_urls>"
+            ]
         }
     ]
 }

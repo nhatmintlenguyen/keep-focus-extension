@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pomodoro Settings</title>
+    
+</head>
+<body>
+    <div class="container">
+        <h1>⚙️ Pomodoro Settings</h1>
+
+        <!-- Timer Settings -->
+        <div class="setting-group">
+            <h3>⏱️ Timer Settings</h3>
+            
+            <div class="setting-item">
+                <label>Focus Time:</label>
+                <div class="timer-inputs">
+                    <input type="number" id="focus-time">
+                    <span class="time-unit">minutes</span>
+                </div>
+            </div>
+
+            <div class="setting-item">
+                <label>Short Break:</label>
+                <div class="timer-inputs">
+                    <input type="number" id="short-break">
+                    <span class="time-unit">minutes</span>
+                </div>
+            </div>
+
+            <div class="setting-item">
+                <label>Long Break:</label>
+                <div class="timer-inputs">
+                    <input type="number" id="long-break">
+                    <span class="time-unit">minutes</span>
+                </div>
+            </div>
+
+            <div class="setting-item">
+                <label>Long Break Interval:</label>
+                <div class="timer-inputs">
+                    <input type="number" id="long-break-interval">
+                    <span class="time-unit">sessions</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Auto-Start Settings -->
+        <div class="setting-group">
+            <h3>🚀 Auto-Start Options</h3>
+            
+            <div class="setting-item">
+                <label>Auto-start Focus Sessions:</label>
+                <button id="auto-start-focus">OFF</button>
+            </div>
+
+            <div class="setting-item">
+                <label>Auto-start Breaks:</label>
+                <button id="auto-start-breaks">OFF</button>
+            </div>
+        </div>
+
+        <!-- Sound Settings -->
+        <div class="setting-group">
+            <h3>🔊 Sound Settings</h3>
+            
+            <div class="setting-item">
+                <label>Alarm Sound:</label>
+                <select id="alarm-sound">
+                    <option value="kitchen">🔔 Kitchen</option>
+                    <option value="digital">🎵 Digital</option>
+                    <option value="pop">📯 Pop</option>
+                    <option value="none">🔇 Silent</option>
+                </select>
+            </div>
+
+            <div class="setting-item">
+                <label>Volume:</label>
+                <div>
+                    <input type="range" id="volume" min="0" max="100" value="50">
+                    <span class="volume-display" id="volume-display">50%</span>
+                </div>
+            </div>
+
+            <div class="setting-item">
+                <label>Test Sound:</label>
+                <button type="button" id="test-sound">
+                    ▶️ Play
+                </button>
+            </div>
+        </div>
+        <button class="save-button" id="save-settings">💾 Save Settings</button>
+    </div>
+
+    <script src="settings.js"></script>
+</body>
+</html>

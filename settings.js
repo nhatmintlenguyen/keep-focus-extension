@@ -1,4 +1,5 @@
 // Settings.js - Handle all settings functionality
+globalThis.browser = globalThis.browser || globalThis.chrome;
 
 // Default settings
 const DEFAULT_SETTINGS = {
@@ -8,7 +9,6 @@ const DEFAULT_SETTINGS = {
     longBreakInterval: 4,
     autoStartFocus: false,
     autoStartBreaks: false,
-    autoStartLongBreak: false,
     alarmSound: 'kitchen',
     volume: 50,
 };
@@ -27,20 +27,19 @@ const alarm_sound = document.getElementById('alarm-sound');
 document.addEventListener('DOMContentLoaded', () => {
     loadSettings();
 
-    focus_input.addEventListener('change', ()=> {save_button.textContent = "💾 Save Settings"}); 
-    short_break.addEventListener('change', ()=> {save_button.textContent = "💾 Save Settings"});
-    long_break.addEventListener('change', ()=> {save_button.textContent = "💾 Save Settings"});
-    interval.addEventListener('change', ()=> {save_button.textContent = "💾 Save Settings"});
-    volume.addEventListener('input', ()=> {save_button.textContent = "💾 Save Settings"; 
+    focus_input.addEventListener('change', () => { save_button.textContent = "💾 Save Settings" });
+    short_break.addEventListener('change', () => { save_button.textContent = "💾 Save Settings" });
+    long_break.addEventListener('change', () => { save_button.textContent = "💾 Save Settings" });
+    interval.addEventListener('change', () => { save_button.textContent = "💾 Save Settings" });
+    volume.addEventListener('input', () => {
+        save_button.textContent = "💾 Save Settings";
         update_volume_display(); // Update volume display when changed
     });
-    alarm_sound.addEventListener('change', ()=> {save_button.textContent = "💾 Save Settings"});
+    alarm_sound.addEventListener('change', () => { save_button.textContent = "💾 Save Settings" });
 });
 
-function loadSettings()
-{
-    chrome.storage.local.get(['pomodoro_settings'], (result) => 
-    {
+function loadSettings() {
+    browser.storage.local.get(['pomodoro_settings'], (result) => {
         const settings = result.pomodoro_settings || DEFAULT_SETTINGS;
         focus_input.value = settings.focusTime;
         short_break.value = settings.shortBreak;
@@ -55,34 +54,27 @@ function loadSettings()
     });
 }
 
-auto_start_focus.addEventListener('click', () => 
-{
+auto_start_focus.addEventListener('click', () => {
     save_button.textContent = "💾 Save Settings";
     update_toggle_state('auto-start-focus');
 });
 
-auto_start_break.addEventListener('click', () => 
-{
+auto_start_break.addEventListener('click', () => {
     save_button.textContent = "💾 Save Settings";
     update_toggle_state('auto-start-breaks');
 });
 
-function update_toggle_state(id)
-{
+function update_toggle_state(id) {
     const button = document.getElementById(id);
     button.textContent = button.textContent === 'ON' ? 'OFF' : 'ON';
 }
 
-save_button.addEventListener('click', () => 
-{
+save_button.addEventListener('click', () => {
     save_settings();
-    chrome.runtime.sendMessage({ action: 'update_settings'}, (response) => {
-        console.log("Settings updated:", response);
-    });
+    browser.runtime.sendMessage({ action: 'update_settings' });
 });
 
-function save_settings()
-{
+function save_settings() {
     const settings = {
         focusTime: parseInt(focus_input.value) || DEFAULT_SETTINGS.focusTime,
         shortBreak: parseInt(short_break.value) || DEFAULT_SETTINGS.shortBreak,
@@ -94,24 +86,22 @@ function save_settings()
         alarmSound: alarm_sound.value || DEFAULT_SETTINGS.alarmSound,
     };
 
-    chrome.storage.local.set({ pomodoro_settings: settings }, () => {
+    browser.storage.local.set({ pomodoro_settings: settings }, () => {
         save_button.textContent = "✅ Settings Saved";
     });
 }
 
-function sound_test()
-{
-    const alarmSound = alarm_sound.value; 
+function sound_test() {
+    const alarmSound = alarm_sound.value;
     const audio = new Audio();
     audio.src = `sounds/${alarmSound}.mp3`; // Assuming sounds are stored in a 'sounds' folder
     audio.volume = volume.value / 100; // Set volume based on slider
     audio.play();
 }
 
-document.getElementById('test-sound').addEventListener('click', sound_test); 
+document.getElementById('test-sound').addEventListener('click', sound_test);
 
-function update_volume_display()
-{
-    const value = document.getElementById('volume-display'); 
+function update_volume_display() {
+    const value = document.getElementById('volume-display');
     value.textContent = `${volume.value}%`; // Update the display with the current volume
 }

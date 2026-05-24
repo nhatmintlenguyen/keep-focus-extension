@@ -1,3 +1,5 @@
+globalThis.browser = globalThis.browser || globalThis.chrome;
+
 // Handle blocking sites logic /////////////////////////////////////////////////////////////////////////////////////////////////////////
 const DEFAULT_BLOCKED_SITES = [
     "facebook.com",
@@ -5,58 +7,51 @@ const DEFAULT_BLOCKED_SITES = [
     "instagram.com",
     "x.com",
     "tiktok.com"
-]; 
+];
 
 // Initialize default state when extension starts
-chrome.runtime.onInstalled.addListener(() => 
-{
-    chrome.storage.local.set({
+browser.runtime.onInstalled.addListener(() => {
+    browser.storage.local.set({
         blockedSites: DEFAULT_BLOCKED_SITES,
         is_blocking: false  // Default blocking state
     });
-}); 
+});
 
 // 1. storage management functions-------------------------------------------------
-async function add_site_to_storage(new_site)
-{
-    const result = await chrome.storage.local.get(['blockedSites']);
-    let blocked_sites = result.blockedSites || DEFAULT_BLOCKED_SITES; 
-
-    if(!blocked_sites.includes(new_site))
-    {
-        blocked_sites.push(new_site);
-        await chrome.storage.local.set({blockedSites: blocked_sites});
-        return {success: true}; // Site added successfully
-    }
-    else return {success: false}; // Site already exists
-}
-
-async function remove_site_from_storage(site_to_remove)
-{
-    const result = await chrome.storage.local.get([`blockedSites`]);
+async function add_site_to_storage(new_site) {
+    const result = await browser.storage.local.get(['blockedSites']);
     let blocked_sites = result.blockedSites || DEFAULT_BLOCKED_SITES;
 
-    if(blocked_sites.includes(site_to_remove))
-    {
-        const index = blocked_sites.indexOf(site_to_remove); 
-        blocked_sites.splice(index, 1); 
-        await chrome.storage.local.set({blockedSites: blocked_sites});
-        return {success: true}; // Site removed successfully
+    if (!blocked_sites.includes(new_site)) {
+        blocked_sites.push(new_site);
+        await browser.storage.local.set({ blockedSites: blocked_sites });
+        return { success: true }; // Site added successfully
     }
-    else return {success: false}; // Site not found
+    else return { success: false }; // Site already exists
+}
+
+async function remove_site_from_storage(site_to_remove) {
+    const result = await browser.storage.local.get([`blockedSites`]);
+    let blocked_sites = result.blockedSites || DEFAULT_BLOCKED_SITES;
+
+    if (blocked_sites.includes(site_to_remove)) {
+        const index = blocked_sites.indexOf(site_to_remove);
+        blocked_sites.splice(index, 1);
+        await browser.storage.local.set({ blockedSites: blocked_sites });
+        return { success: true }; // Site removed successfully
+    }
+    else return { success: false }; // Site not found
 }
 
 // 2. Rule management functions-------------------------------------------------
-function create_blocking_rule(sites)
-{
+function create_blocking_rule(sites) {
     const rules = [];
-    for( let i = 0; i < sites.length; i++)
-    {
-        const site = sites[i]; 
+    for (let i = 0; i < sites.length; i++) {
+        const site = sites[i];
         const rule = {
             id: i + 1, //start from 1
             priority: 1,
-            action: {type: "redirect", redirect: {extensionPath: "/blocked.html"}},
+            action: { type: "redirect", redirect: { extensionPath: "/blocked.html" } },
             condition: {
                 urlFilter: `||${site}`,
                 resourceTypes: ["main_frame"]
@@ -67,39 +62,33 @@ function create_blocking_rule(sites)
     return rules;
 }
 
-async function update_active_rules(is_blocking)
-{
+async function update_active_rules(is_blocking) {
     // get blocked sites from local storage
-    const result = await chrome.storage.local.get([`blockedSites`]); 
+    const result = await browser.storage.local.get([`blockedSites`]);
     const blockedSites = result.blockedSites || DEFAULT_BLOCKED_SITES;
 
-    chrome.declarativeNetRequest.getDynamicRules( (existing_rules) => 
-    {
-        const remove_rule_ids = []; 
-        for(let i = 0; i < existing_rules.length; i++)
-        {
+    browser.declarativeNetRequest.getDynamicRules((existing_rules) => {
+        const remove_rule_ids = [];
+        for (let i = 0; i < existing_rules.length; i++) {
             remove_rule_ids.push(existing_rules[i].id);
         }
         // Remove all existing rules
-        chrome.declarativeNetRequest.updateDynamicRules(
+        browser.declarativeNetRequest.updateDynamicRules(
             {
                 removeRuleIds: remove_rule_ids
-            }, 
+            },
             () => { // callback function after removing rules
-                if(is_blocking)
-                {
+                if (is_blocking) {
                     const new_rules = create_blocking_rule(blockedSites);
-                    chrome.declarativeNetRequest.updateDynamicRules(
+                    browser.declarativeNetRequest.updateDynamicRules(
                         {
                             addRules: new_rules
-                        }, 
+                        },
                         () => {
-                            if (chrome.runtime.lastError)
-                            {
-                                console.error("Error adding rules:", chrome.runtime.lastError);
+                            if (browser.runtime.lastError) {
+                                console.error("Error adding rules:", browser.runtime.lastError);
                             }
-                            else
-                            {
+                            else {
                                 console.log("Blocking rules updated successfully:", new_rules);
                             }
                         }
@@ -111,16 +100,14 @@ async function update_active_rules(is_blocking)
 }
 
 // 3. Function to add new blocking sites-------------------------------------------------
-async function add_blocking_site(new_site, blocking_status)
-{
+async function add_blocking_site(new_site, blocking_status) {
     const storage_result = await add_site_to_storage(new_site);
-    if(storage_result.success)
-    {
-        if(blocking_status) // if blocking is enabled
+    if (storage_result.success) {
+        if (blocking_status) // if blocking is enabled
         {
             await update_active_rules(blocking_status);
         }
-        return storage_result; 
+        return storage_result;
     }
     else return storage_result; // Site already exists
 }
@@ -128,147 +115,257 @@ async function add_blocking_site(new_site, blocking_status)
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 // Handle pomodoro timer logic /////////////////////////////////////////////////////////////////////////////////////////////////////////
-let BACKGROUND_TIMER = {
-    isRunning: false, 
-    duration: 0, 
-    mode: 'focus', 
-    currentSession: 1, 
-    intervalId: null
-}; 
+//timer state
+let BG_STATE = {
+    is_running: false,
+    time_remain: 25 * 60, // 25 mins -> convert to seconds
+    current_mode: 'focus',
+    current_session: 1,
+    interval_ID: null
+};
 
-function startBackgroundTimer(state)
-{
-    BACKGROUND_TIMER.isRunning = true; 
-    BACKGROUND_TIMER.duration = state.time_remain;
-    BACKGROUND_TIMER.mode = state.current_mode;
-    BACKGROUND_TIMER.currentSession = state.current_session;
-    
-    BACKGROUND_TIMER.intervalId = setInterval(() => 
-    {
-        BACKGROUND_TIMER.duration--; 
-        updateBadgeTimer();
-        if (BACKGROUND_TIMER.duration <= 0) 
-        {
-            clearInterval(BACKGROUND_TIMER.intervalId);
-            BACKGROUND_TIMER.isRunning = false;
-            handle_background_timer_complete(); 
+let BG_SETTINGS = {
+    focusTime: 25,
+    shortBreak: 5,
+    longBreak: 15,
+    longBreakInterval: 4,
+    autoStartFocus: false,
+    autoStartBreaks: false,
+    alarmSound: 'kitchen',
+    volume: 50
+};
+
+function load_settings() {
+    browser.storage.local.get(['pomodoro_settings', 'timerState', 'session'], (result) => {
+        BG_SETTINGS = result.pomodoro_settings || BG_SETTINGS;
+
+        if (result.timerState) {
+            BG_STATE = result.timerState;
         }
-    }, 1000); // Update every second
+        else {
+            BG_STATE.time_remain = BG_SETTINGS.focusTime * 60;
+            BG_STATE.current_mode = 'focus';
+        }
+
+        // Load session data
+        if (result.session) {
+            const today = new Date().toLocaleDateString();
+            if (result.session.date === today) {
+                BG_STATE.current_session = result.session.session_count || 1;
+            } else {
+                BG_STATE.current_session = 1;
+            }
+        }
+
+        if (BG_STATE.is_running) {
+            updateBadgeTimer();
+        }
+    });
 }
 
-function stopBackgroundTimer()
+/*
+* Flow chart: 
+* POPUP.JS: 
+* user click "start/pause" button -> trigger start/pause action to background
+* BACKGROUND.JS: 
+* went receive message from popup script, call BadgeTimerHandler to handler the timer, if it is running -> stop timer || if isnt running -> continue timer
+* send response back to popup {is_running: true/false}
+* popup can update UI based on is_running status
+*/
+async function BadgeTimerHandler() //handle timer in background script - main source of timer -> popup script just sync timer every second
 {
-    clearInterval(BACKGROUND_TIMER.intervalId);
-    BACKGROUND_TIMER.isRunning = false;
-    chrome.action.setBadgeText({text: ''});
+    if (BG_STATE.is_running) {
+        //pause timer
+        clearInterval(BG_STATE.interval_ID);
+        BG_STATE.is_running = false;
+        updateBadgeTimer();
+        saveTimerState();
+    }
+    else {
+        // start/continue timer: 
+        BG_STATE.is_running = true;
+
+        // Auto-toggle blocking based on current mode when starting timer
+        if (BG_STATE.current_mode === 'focus') {
+            // Block sites during focus mode
+            await browser.storage.local.set({ is_blocking: true });
+            await update_active_rules(true);
+        }
+        else {
+            // Unblock sites during break modes
+            await browser.storage.local.set({ is_blocking: false });
+            await update_active_rules(false);
+        }
+
+        browser.runtime.sendMessage({ action: 'updateBlockingStatus' });
+
+        BG_STATE.interval_ID = setInterval(() => {
+            BG_STATE.time_remain--;
+            updateBadgeTimer();
+            saveTimerState();
+
+            //handle when finish a session: 
+            if (BG_STATE.time_remain <= 0) {
+                handle_background_timer_complete();
+            }
+        }, 1000);
+    }
 }
 
-function updateBadgeTimer()
-{
-    const minutes = Math.floor(BACKGROUND_TIMER.duration / 60); 
-    const seconds = BACKGROUND_TIMER.duration % 60; 
+function updateBadgeTimer() {
+    const minutes = Math.floor(BG_STATE.time_remain / 60);
+    const seconds = BG_STATE.time_remain % 60;
     const text = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-
-    chrome.action.setBadgeText({text});
-    chrome.action.setBadgeBackgroundColor({color: '#d87070ff'});
+    browser.action.setBadgeText({ text });
+    if (BG_STATE.current_mode === 'focus') {
+        browser.action.setBadgeBackgroundColor({ color: '#d87070ff' });
+    }
+    else {
+        browser.action.setBadgeBackgroundColor({ color: '#70aed8ff' });
+    }
 }
 
-function handle_background_timer_complete()
-{
-    chrome.runtime.sendMessage(
-        { action: 'timer_complete'}
-    );
+async function handle_background_timer_complete() {
+    clearInterval(BG_STATE.interval_ID);
+    BG_STATE.is_running = false;
+    saveSessionData();
+    if (BG_STATE.current_mode === 'focus') {
+        const isLongBreak = BG_STATE.current_session % BG_SETTINGS.longBreakInterval === 0;
+        if (isLongBreak) {
+            BG_STATE.current_mode = 'long_break';
+            BG_STATE.time_remain = BG_SETTINGS.longBreak * 60;
+        }
+        else {
+            BG_STATE.current_mode = 'short_break';
+            BG_STATE.time_remain = BG_SETTINGS.shortBreak * 60;
+        }
+
+        // Unblock sites when entering break mode
+        await browser.storage.local.set({ is_blocking: false });
+        await update_active_rules(false);
+
+        //handle auto start break
+        if (BG_SETTINGS.autoStartBreaks) {
+            setTimeout(() => { BadgeTimerHandler(); }, 500);
+        }
+    }
+    else {
+        BG_STATE.current_session++;
+        saveSessionData();
+        BG_STATE.current_mode = 'focus';
+        BG_STATE.time_remain = BG_SETTINGS.focusTime * 60;
+
+        // Block sites when entering focus mode
+        await browser.storage.local.set({ is_blocking: true });
+        await update_active_rules(true);
+
+        //handle auto start focus
+        if (BG_SETTINGS.autoStartFocus) {
+            setTimeout(() => { BadgeTimerHandler(); }, 500);
+        }
+    }
+    browser.runtime.sendMessage({ action: 'updateBlockingStatus' });
+    saveTimerState();
+    updateBadgeTimer();
 }
 
-function getBackgroundTimerState()
-{
-    return {
-        isRunning: BACKGROUND_TIMER.isRunning,
-        duration: BACKGROUND_TIMER.duration,
-        mode: BACKGROUND_TIMER.mode,
-        session: BACKGROUND_TIMER.currentSession
-    };
+function play_alarm() {
+
+    const audio = new Audio(browser.runtime.getURL(`sounds/${BG_SETTINGS.alarmSound}.mp3`));
+
+    audio.volume = BG_SETTINGS.volume / 100;
+
+    audio.play();
+
+}
+
+function saveTimerState() {
+    const bg_timerState = {
+        is_running: BG_STATE.is_running,
+        time_remain: BG_STATE.time_remain,
+        current_mode: BG_STATE.current_mode,
+        current_session: BG_STATE.current_session,
+        interval_ID: null
+    }
+    browser.storage.local.set({ timerState: bg_timerState });
+    return bg_timerState;
+}
+
+function saveSessionData() {
+    const session_data = {
+        session_count: BG_STATE.current_session,
+        date: new Date().toLocaleDateString()
+    }
+    browser.storage.local.set({ session: session_data });
 }
 
 // 4. Message listener-------------------------------------------------
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     (async () => {
         try {
-            const blocking_status = await chrome.storage.local.get(['is_blocking']);
+            const blocking_status = await browser.storage.local.get(['is_blocking']);
             const current_blocking_status = blocking_status.is_blocking || false;
-            
-            if(message.action === 'add_site') {
+
+            if (message.action === 'add_site') {
                 const result = await add_blocking_site(message.site, current_blocking_status);
                 sendResponse(result);
             }
-            else if(message.action === 'remove_site') {
-                const remove_result = await remove_site_from_storage(message.site); 
-                if(remove_result.success === true && current_blocking_status) {
+            else if (message.action === 'remove_site') {
+                const remove_result = await remove_site_from_storage(message.site);
+                if (remove_result.success === true && current_blocking_status) {
                     await update_active_rules(current_blocking_status);
                 }
                 sendResponse(remove_result);
             }
-            else if(message.action === 'toggle_blocking') {
-                const new_blocking_status = !current_blocking_status; 
-                await chrome.storage.local.set({is_blocking: new_blocking_status});
+            else if (message.action === 'toggle_blocking') {
+                const new_blocking_status = !current_blocking_status;
+                await browser.storage.local.set({ is_blocking: new_blocking_status });
                 await update_active_rules(new_blocking_status);
-                sendResponse({success: true, is_blocking: new_blocking_status});
+                sendResponse({ success: true, is_blocking: new_blocking_status });
             }
-            else if(message.action === 'get_blocked_sites') {
-                const result = await chrome.storage.local.get(['blockedSites']);
-                sendResponse({blockedSites: result.blockedSites || DEFAULT_BLOCKED_SITES});
+            else if (message.action === 'get_blocked_sites') {
+                const result = await browser.storage.local.get(['blockedSites']);
+                sendResponse({ blockedSites: result.blockedSites || DEFAULT_BLOCKED_SITES });
             }
-            else if(message.action === 'get_blocking_status') {
-                sendResponse({success: true, is_blocking: current_blocking_status});
+            else if (message.action === 'get_blocking_status') {
+                sendResponse({ success: true, is_blocking: current_blocking_status });
             }
 
             // timer handler: 
-            else if(message.action === 'start')
-            {
-                startBackgroundTimer(message.BG_STATE);
-                sendResponse({success: true});
+            else if (message.action === 'update_settings') {
+                load_settings();
             }
-            else if(message.action === 'pause')
-            {
-                stopBackgroundTimer();
-                sendResponse({success: true});
-                updateBadgeTimer();
+            else if (message.action === 'start') {
+                await BadgeTimerHandler();
+                console.log(`background state: ${JSON.stringify(BG_STATE)}`);
+                sendResponse({ timerStarted: true });
             }
-            else if(message.action === 'next')
-            {
-                clearInterval(BACKGROUND_TIMER.intervalId); 
-                if(BACKGROUND_TIMER.mode === 'focus')
-                {
-                    const isLongBreak = (message.BG_STATE.current_session % message.BG_SETTINGS.longBreakInterval === 0); 
-                    if(isLongBreak)
-                    {
-                        BACKGROUND_TIMER.mode = 'long_break'; 
-                        BACKGROUND_TIMER.duration = message.BG_SETTINGS.longBreak * 60; 
-                    }
-                    else
-                    {
-                        BACKGROUND_TIMER.mode = 'short_break'; 
-                        BACKGROUND_TIMER.duration = message.BG_SETTINGS.shortBreak * 60; 
-                    }
-                }
-                else
-                {
-                    BACKGROUND_TIMER.mode = 'focus'; 
-                    BACKGROUND_TIMER.duration = message.BG_SETTINGS.focusTime * 60; 
-                }
-                updateBadgeTimer(); 
+            else if (message.action === 'pause') {
+                await BadgeTimerHandler();
+                console.log(`background state: ${JSON.stringify(BG_STATE)}`);
+                sendResponse({ timerPaused: true });
             }
-            else if(message.action === 'sync')
-            {
-                const timerState = getBackgroundTimerState();
-                sendResponse({success: true, timerState});
-                // comment for fun
+            else if (message.action === 'next') {
+                await handle_background_timer_complete()
+                sendResponse({ success: true });
             }
-
+            else if (message.action === 'sync') {
+                const bg_timerState = saveTimerState();
+                sendResponse({ timerState: bg_timerState });
+            }
         } catch (error) {
-            sendResponse({error: error.message});
+            sendResponse({ error: error.message });
         }
     })();
-    
+
     return true; // Keep message port open
+});
+
+// Call this when background script starts
+browser.runtime.onStartup.addListener(() => {
+    load_settings();
+});
+
+browser.runtime.onInstalled.addListener(() => {
+    load_settings();
 });

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pomodoro Focus</title>
+</head>
+<body>
+    <div>
+        <!-- Header Section -->
+        <div>
+            <div>
+                <span id="mode-text">Time to Focus</span>
+            </div>
+            <div id="timer">00:00</div>
+            <div id="session-count">#0</div>
+            <div>
+                <button id="start-button">Start</button>
+                <button id="next-button">Next</button>
+                <button id="settings-button">Settings</button>
+            </div>
+        </div>
+        
+        <!-- Blocked Websites Section -->
+        <div>
+            <div>Blocked Websites</div>
+            <div>
+                <button id="toggle" class="on">BLOCK</button>
+                <input type="text" id="website-input" placeholder="example.com" />
+                <button id="add-website">+</button>
+            </div>
+            <button id="show-blocked">Show</button>
+            
+            <!-- Blocked Sites List Container -->
+            <div id="blocked-sites-container" style="display: none;">  <!-- style display none make it Initially hidden -->
+                <ul id="blocked-sites-list">
+                    <!-- Blocked sites will be dynamically added here -->
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <script src="popup.js"></script>
+</body>
+</html>
